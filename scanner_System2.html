@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory Scanner</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root { font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; background: #f4f5f7; color: #1a1a1a; }
+  header { background: #305496; color: #fff; padding: 14px 16px; font-size: 18px; font-weight: bold; }
+  .wrap { padding: 16px; max-width: 480px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; margin-top: 10px; }
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;
+  }
+  button {
+    width: 100%; padding: 12px; font-size: 16px; border: none; border-radius: 6px;
+    margin-top: 10px; font-weight: bold; cursor: pointer;
+  }
+  #scanBtn { background: #305496; color: #fff; }
+  #reader { width: 100%; margin-top: 10px; }
+  .qtyRow { display: flex; gap: 10px; }
+  .qtyRow button { flex: 1; font-size: 22px; padding: 8px; }
+  #receiveBtn { background: #1e7e34; color: #fff; }
+  #issueBtn { background: #b02a37; color: #fff; }
+  .partTitle { font-size: 17px; font-weight: bold; margin-bottom: 4px; }
+  .partMeta { font-size: 13px; color: #555; line-height: 1.5; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-top: 6px; }
+  .low { background: #ffe1e1; color: #a30000; }
+  .ok { background: #e3f5e6; color: #1e7e34; }
+  .msg { padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 14px; }
+  .msg.error { background: #ffe1e1; color: #a30000; }
+  .msg.success { background: #e3f5e6; color: #1e7e34; }
+  .hidden { display: none; }
+  .smallBtn { background: #eee; color: #333; font-size: 13px; padding: 8px; }
+  #configWarning { background: #fff3cd; color: #856404; padding: 10px; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+
+<!--
+  ============================================================
+  CONFIG — paste your deployed Apps Script Web App URL below.
+  You get this from: Apps Script editor > Deploy > Manage
+  deployments > copy the "Web app" URL (ends in /exec).
+  ============================================================
+-->
+<script>
+  const CONFIG = {
+    WEB_APP_URL: "<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory Scanner</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root { font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; background: #f4f5f7; color: #1a1a1a; }
+  header { background: #305496; color: #fff; padding: 14px 16px; font-size: 18px; font-weight: bold; }
+  .wrap { padding: 16px; max-width: 480px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; margin-top: 10px; }
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;
+  }
+  button {
+    width: 100%; padding: 12px; font-size: 16px; border: none; border-radius: 6px;
+    margin-top: 10px; font-weight: bold; cursor: pointer;
+  }
+  #scanBtn { background: #305496; color: #fff; }
+  #reader { width: 100%; margin-top: 10px; }
+  .qtyRow { display: flex; gap: 10px; }
+  .qtyRow button { flex: 1; font-size: 22px; padding: 8px; }
+  #receiveBtn { background: #1e7e34; color: #fff; }
+  #issueBtn { background: #b02a37; color: #fff; }
+  .partTitle { font-size: 17px; font-weight: bold; margin-bottom: 4px; }
+  .partMeta { font-size: 13px; color: #555; line-height: 1.5; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-top: 6px; }
+  .low { background: #ffe1e1; color: #a30000; }
+  .ok { background: #e3f5e6; color: #1e7e34; }
+  .msg { padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 14px; }
+  .msg.error { background: #ffe1e1; color: #a30000; }
+  .msg.success { background: #e3f5e6; color: #1e7e34; }
+  .hidden { display: none; }
+  .smallBtn { background: #eee; color: #333; font-size: 13px; padding: 8px; }
+  #configWarning { background: #fff3cd; color: #856404; padding: 10px; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+
+<!--
+  ============================================================
+  CONFIG — paste your deployed Apps Script Web App URL below.
+  You get this from: Apps Script editor > Deploy > Manage
+  deployments > copy the "Web app" URL (ends in /exec).
+  ============================================================
+-->
+<script>
+  const CONFIG = {
+    WEB_APP_URL: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE"
+  };
+</script>
+
+<div id="configWarning" class="hidden">
+  ⚠️ Setup needed: open this file and paste your Apps Script Web App URL into the CONFIG section near the top.
+</div>
+
+<header>📦 Inventory Scanner</header>
+<div class="wrap">
+
+  <div class="card">
+    <label>Your name (saved on this phone)</label>
+    <input type="text" id="employeeName" placeholder="e.g. Juan Ibarra">
+  </div>
+
+  <div class="card">
+    <button id="scanBtn">📷 Scan QR Code</button>
+    <div id="reader" class="hidden"></div>
+    <label style="margin-top:14px;">Or enter Part Key manually</label>
+    <input type="text" id="manualKey" placeholder="e.g. XWR-12345">
+    <button class="smallBtn" id="lookupBtn">Look Up</button>
+  </div>
+
+  <div class="card hidden" id="partCard">
+    <div class="partTitle" id="partDesc"></div>
+    <div class="partMeta" id="partMeta"></div>
+    <div id="stockBadge"></div>
+
+    <label>Action</label>
+    <div class="qtyRow">
+      <button id="receiveBtn">+ Receive</button>
+      <button id="issueBtn">− Issue</button>
+    </div>
+
+    <label>Quantity</label>
+    <input type="number" id="qty" min="1" value="1">
+
+    <label>Notes (optional)</label>
+    <input type="text" id="notes" placeholder="e.g. PO#, work order, damaged, etc.">
+
+    <button id="submitBtn" style="background:#305496;color:#fff;">Submit</button>
+  </div>
+
+  <div id="messageArea"></div>
+</div>
+
+<script>
+  let currentPart = null;
+  let pendingAction = null;
+  let html5QrCode = null;
+
+  if (!CONFIG.WEB_APP_URL || CONFIG.WEB_APP_URL.indexOf("PASTE_YOUR") === 0) {
+    document.getElementById('configWarning').classList.remove('hidden');
+  }
+
+  const nameInput = document.getElementById('employeeName');
+  nameInput.value = localStorage.getItem('employeeName') || '';
+  nameInput.addEventListener('change', () => localStorage.setItem('employeeName', nameInput.value));
+
+  document.getElementById('scanBtn').addEventListener('click', startScan);
+  document.getElementById('lookupBtn').addEventListener('click', () => {
+    const key = document.getElementById('manualKey').value.trim();
+    if (key) doLookup(key);
+  });
+  document.getElementById('receiveBtn').addEventListener('click', () => selectAction('RECEIVE'));
+  document.getElementById('issueBtn').addEventListener('click', () => selectAction('ISSUE'));
+  document.getElementById('submitBtn').addEventListener('click', submitChange);
+
+  function startScan() {
+    const readerDiv = document.getElementById('reader');
+    readerDiv.classList.remove('hidden');
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      (decodedText) => {
+        html5QrCode.stop().then(() => readerDiv.classList.add('hidden'));
+        doLookup(decodedText);
+      }
+    ).catch((err) => {
+      showMessage('Could not access camera: ' + err, 'error');
+    });
+  }
+
+  function doLookup(key) {
+    showMessage('Looking up ' + key + '...', 'success');
+    currentPart = { partKey: key };
+
+    const url = CONFIG.WEB_APP_URL + '?action=lookup&key=' + encodeURIComponent(key);
+    fetch(url)
+      .then(res => res.json())
+      .then(onPartFound)
+      .catch(err => showMessage('Error reaching the sheet: ' + err, 'error'));
+  }
+
+  function onPartFound(result) {
+    if (!result.found) {
+      showMessage('Part not found. Check the code and try again.', 'error');
+      document.getElementById('partCard').classList.add('hidden');
+      return;
+    }
+    currentPart = result;
+    document.getElementById('partDesc').textContent = result.description + ' (' + result.partKey + ')';
+    document.getElementById('partMeta').innerHTML =
+      'On hand: <b>' + result.onHand + '</b> &nbsp;|&nbsp; Min: ' + result.min + ' &nbsp;|&nbsp; Max: ' + result.max +
+      (result.cost ? ' &nbsp;|&nbsp; Cost: $' + Number(result.cost).toFixed(2) : '');
+    const badge = document.getElementById('stockBadge');
+    if (result.onHand < result.min) {
+      badge.innerHTML = '<span class="badge low">Below minimum stock</span>';
+    } else {
+      badge.innerHTML = '<span class="badge ok">Stock OK</span>';
+    }
+    document.getElementById('partCard').classList.remove('hidden');
+    document.getElementById('messageArea').innerHTML = '';
+  }
+
+  function selectAction(action) {
+    pendingAction = action;
+    document.getElementById('receiveBtn').style.opacity = action === 'RECEIVE' ? 1 : 0.5;
+    document.getElementById('issueBtn').style.opacity = action === 'ISSUE' ? 1 : 0.5;
+  }
+
+  function submitChange() {
+    if (!currentPart || !currentPart.found) {
+      showMessage('Look up a part first.', 'error');
+      return;
+    }
+    if (!pendingAction) {
+      showMessage('Choose Receive or Issue first.', 'error');
+      return;
+    }
+    const qty = document.getElementById('qty').value;
+    const employee = nameInput.value.trim();
+    const notes = document.getElementById('notes').value.trim();
+
+    if (!employee) {
+      showMessage('Enter your name at the top before submitting.', 'error');
+      return;
+    }
+
+    document.getElementById('submitBtn').disabled = true;
+
+    // Sent as text/plain (not application/json) on purpose — this keeps it a
+    // "simple request" so the browser skips the CORS preflight, which Apps
+    // Script web apps don't handle. The body is still JSON; Code.gs parses it.
+    fetch(CONFIG.WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        partKey: currentPart.partKey,
+        action: pendingAction,
+        qty: qty,
+        employee: employee,
+        notes: notes
+      })
+    })
+      .then(res => res.json())
+      .then(onSubmitDone)
+      .catch(err => {
+        document.getElementById('submitBtn').disabled = false;
+        showMessage('Error reaching the sheet: ' + err, 'error');
+      });
+  }
+
+  function onSubmitDone(result) {
+    document.getElementById('submitBtn').disabled = false;
+    if (!result.success) {
+      showMessage(result.message, 'error');
+      return;
+    }
+    let msg = 'Updated ' + result.before + ' → ' + result.after + ' on hand.';
+    if (result.lowStock) msg += ' ⚠️ Below minimum stock — reorder.';
+    if (result.negative) msg += ' ⚠️ Quantity went negative — recount recommended.';
+    showMessage(msg, result.lowStock || result.negative ? 'error' : 'success');
+
+    currentPart = null;
+    pendingAction = null;
+    document.getElementById('partCard').classList.add('hidden');
+    document.getElementById('manualKey').value = '';
+    document.getElementById('qty').value = 1;
+    document.getElementById('notes').value = '';
+    document.getElementById('receiveBtn').style.opacity = 1;
+    document.getElementById('issueBtn').style.opacity = 1;
+  }
+
+  function showMessage(text, type) {
+    document.getElementById('messageArea').innerHTML =
+      '<div class="msg ' + type + '">' + text + '</div>';
+  }
+</script>
+</body>
+</html>"
+  };
+</script>
+
+<div id="configWarning" class="hidden">
+  ⚠️ Setup needed: open this file and paste your Apps Script Web App URL into the CONFIG section near the top.
+</div>
+
+<header>📦 Inventory Scanner</header>
+<div class="wrap">
+
+  <div class="card">
+    <label>Your name (saved on this phone)</label>
+    <input type="text" id="employeeName" placeholder="e.g. Juan Ibarra">
+  </div>
+
+  <div class="card">
+    <button id="scanBtn">📷 Scan QR Code</button>
+    <div id="reader" class="hidden"></div>
+    <label style="margin-top:14px;">Or enter Part Key manually</label>
+    <input type="text" id="manualKey" placeholder="e.g. XWR-12345">
+    <button class="smallBtn" id="lookupBtn">Look Up</button>
+  </div>
+
+  <div class="card hidden" id="partCard">
+    <div class="partTitle" id="partDesc"></div>
+    <div class="partMeta" id="partMeta"></div>
+    <div id="stockBadge"></div>
+
+    <label>Action</label>
+    <div class="qtyRow">
+      <button id="receiveBtn">+ Receive</button>
+      <button id="issueBtn">− Issue</button>
+    </div>
+
+    <label>Quantity</label>
+    <input type="number" id="qty" min="1" value="1">
+
+    <label>Notes (optional)</label>
+    <input type="text" id="notes" placeholder="e.g. PO#, work order, damaged, etc.">
+
+    <button id="submitBtn" style="background:#305496;color:#fff;">Submit</button>
+  </div>
+
+  <div id="messageArea"></div>
+</div>
+
+<script>
+  let currentPart = null;
+  let pendingAction = null;
+  let html5QrCode = null;
+
+  if (!CONFIG.WEB_APP_URL || CONFIG.WEB_APP_URL.indexOf("PASTE_YOUR") === 0) {
+    document.getElementById('configWarning').classList.remove('hidden');
+  }
+
+  const nameInput = document.getElementById('employeeName');
+  nameInput.value = localStorage.getItem('employeeName') || '';
+  nameInput.addEventListener('change', () => localStorage.setItem('employeeName', nameInput.value));
+
+  document.getElementById('scanBtn').addEventListener('click', startScan);
+  document.getElementById('lookupBtn').addEventListener('click', () => {
+    const key = document.getElementById('manualKey').value.trim();
+    if (key) doLookup(key);
+  });
+  document.getElementById('receiveBtn').addEventListener('click', () => selectAction('RECEIVE'));
+  document.getElementById('issueBtn').addEventListener('click', () => selectAction('ISSUE'));
+  document.getElementById('submitBtn').addEventListener('click', submitChange);
+
+  function startScan() {
+    const readerDiv = document.getElementById('reader');
+    readerDiv.classList.remove('hidden');
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      (decodedText) => {
+        html5QrCode.stop().then(() => readerDiv.classList.add('hidden'));
+        doLookup(decodedText);
+      }
+    ).catch((err) => {
+      showMessage('Could not access camera: ' + err, 'error');
+    });
+  }
+
+  function doLookup(key) {
+    showMessage('Looking up ' + key + '...', 'success');
+    currentPart = { partKey: key };
+
+    const url = CONFIG.WEB_APP_URL + '?action=lookup&key=' + encodeURIComponent(key);
+    fetch(url)
+      .then(res => res.json())
+      .then(onPartFound)
+      .catch(err => showMessage('Error reaching the sheet: ' + err, 'error'));
+  }
+
+  function onPartFound(result) {
+    if (!result.found) {
+      showMessage('Part not found. Check the code and try again.', 'error');
+      document.getElementById('partCard').classList.add('hidden');
+      return;
+    }
+    currentPart = result;
+    document.getElementById('partDesc').textContent = result.description + ' (' + result.partKey + ')';
+    document.getElementById('partMeta').innerHTML =
+      'On hand: <b>' + result.onHand + '</b> &nbsp;|&nbsp; Min: ' + result.min + ' &nbsp;|&nbsp; Max: ' + result.max +
+      (result.cost ? ' &nbsp;|&nbsp; Cost: $' + Number(result.cost).toFixed(2) : '');
+    const badge = document.getElementById('stockBadge');
+    if (result.onHand < result.min) {
+      badge.innerHTML = '<span class="badge low">Below minimum stock</span>';
+    } else {
+      badge.innerHTML = '<span class="badge ok">Stock OK</span>';
+    }
+    document.getElementById('partCard').classList.remove('hidden');
+    document.getElementById('messageArea').innerHTML = '';
+  }
+
+  function selectAction(action) {
+    pendingAction = action;
+    document.getElementById('receiveBtn').style.opacity = action === 'RECEIVE' ? 1 : 0.5;
+    document.getElementById('issueBtn').style.opacity = action === 'ISSUE' ? 1 : 0.5;
+  }
+
+  function submitChange() {
+    if (!currentPart || !currentPart.found) {
+      showMessage('Look up a part first.', 'error');
+      return;
+    }
+    if (!pendingAction) {
+      showMessage('Choose Receive or Issue first.', 'error');
+      return;
+    }
+    const qty = document.getElementById('qty').value;
+    const employee = nameInput.value.trim();
+    const notes = document.getElementById('notes').value.trim();
+
+    if (!employee) {
+      showMessage('Enter your name at the top before submitting.', 'error');
+      return;
+    }
+
+    document.getElementById('submitBtn').disabled = true;
+
+    // Sent as text/plain (not application/json) on purpose — this keeps it a
+    // "simple request" so the browser skips the CORS preflight, which Apps
+    // Script web apps don't handle. The body is still JSON; Code.gs parses it.
+    fetch(CONFIG.WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        partKey: currentPart.partKey,
+        action: pendingAction,
+        qty: qty,
+        employee: employee,
+        notes: notes
+      })
+    })
+      .then(res => res.json())
+      .then(onSubmitDone)
+      .catch(err => {
+        document.getElementById('submitBtn').disabled = false;
+        showMessage('Error reaching the sheet: ' + err, 'error');
+      });
+  }
+
+  function onSubmitDone(result) {
+    document.getElementById('submitBtn').disabled = false;
+    if (!result.success) {
+      showMessage(result.message, 'error');
+      return;
+    }
+    let msg = 'Updated ' + result.before + ' → ' + result.after + ' on hand.';
+    if (result.lowStock) msg += ' ⚠️ Below minimum stock — reorder.';
+    if (result.negative) msg += ' ⚠️ Quantity went negative — recount recommended.';
+    showMessage(msg, result.lowStock || result.negative ? 'error' : 'success');
+
+    currentPart = null;
+    pendingAction = null;
+    document.getElementById('partCard').classList.add('hidden');
+    document.getElementById('manualKey').value = '';
+    document.getElementById('qty').value = 1;
+    document.getElementById('notes').value = '';
+    document.getElementById('receiveBtn').style.opacity = 1;
+    document.getElementById('issueBtn').style.opacity = 1;
+  }
+
+  function showMessage(text, type) {
+    document.getElementById('messageArea').innerHTML =
+      '<div class="msg ' + type + '">' + text + '</div>';
+  }
+</script>
+</body>
+</html>
